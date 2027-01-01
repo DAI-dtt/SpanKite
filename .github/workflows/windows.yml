@@ -1,0 +1,80 @@
+name: Windows x64
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          architecture: x64
+      - name: Build and verify the installer
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'build'
+          $dest = Join-Path $stage 'runtime/Lib/site-packages'
+          python -m pip install --no-compile --only-binary=:all: --target "$dest" -r build/windows-requirements.txt
+          if ($LASTEXITCODE) { throw "Dependency installation failed" }
+          python -B -u build/windows.py "$stage"
+          if ($LASTEXITCODE) { throw "Build failed" }
+          $exe = (Get-ChildItem -LiteralPath $stage -Filter '*-Setup.exe').FullName
+          $path = Join-Path $env:RUNNER_TEMP 'qa'
+          $proc = Start-Process -FilePath $exe -ArgumentList @('--extract',$path) -WindowStyle Hidden -PassThru -Wait
+          if ($proc.ExitCode) { throw "Extraction failed" }
+          $env:QT_PLUGIN_PATH = "$path/rt/Lib/site-packages/PyQt5/Qt5/plugins"
+          $env:QT_QPA_PLATFORM_PLUGIN_PATH = "$env:QT_PLUGIN_PATH/platforms"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & "$path/rt/python.exe" -B -X utf8 -u "$path/app/smoke_test.py"
+          if ($LASTEXITCODE) { throw "Desktop workflow test failed" }
+      - name: Package portable ZIP and verify every entry
+        shell: python
+        run: |
+          from pathlib import Path
+          import os,shutil,zipfile,hashlib
+          stage=Path(os.environ['RUNNER_TEMP'])/'build'
+          out=stage/'verified'
+          out.mkdir()
+          exe=next(stage.glob('*-Setup.exe'))
+          portable=out/exe.name.replace('-Setup.exe','.zip')
+          shutil.copyfile(stage/'runtime.zip',portable)
+          with zipfile.ZipFile(exe) as original,zipfile.ZipFile(portable,'a',compression=zipfile.ZIP_DEFLATED) as z:
+              for item in original.namelist():
+                  if item.startswith('app/'):z.writestr(item,original.read(item))
+              assert [(i.filename,i.CRC) for i in z.infolist()]==[(i.filename,i.CRC) for i in original.infolist()]
+          with zipfile.ZipFile(portable) as z:
+              assert z.testzip() is None
+          shutil.copy2(exe,out)
+          rows=[]
+          for f in sorted(out.iterdir()):
+              rows.append(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name)
+          (out/'Windows-SHA256.txt').write_text('\n'.join(rows)+'\n',encoding='utf8')
+          print(*rows,sep='\n')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-x64
+          compression-level: 0
+          retention-days: 3
+          path: ${{ runner.temp }}/build/verified/*
+  publish:
+    needs: build
+    if: github.event_name == 'release' && github.event.release.tag_name == 'v1.0.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows-x64
+      - name: Attach checked packages to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c Windows-SHA256.txt
+          gh release upload v1.0.0 --repo "$GITHUB_REPOSITORY" SpanKite-1.0.0-Windows-x64-Setup.exe SpanKite-1.0.0-Windows-x64.zip Windows-SHA256.txt
