@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SpanKite 1.0.0 · 从照片到报告</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f1f5f6;color:#152e40;font:16px/1.85 system-ui,"Microsoft YaHei",sans-serif}header{background:#112e40;color:white;padding:38px max(5vw,(100% - 1080px)/2)}header img{width:66px;float:right}header b{color:#58dece;letter-spacing:2px}h1{font-size:clamp(25px,4vw,41px);margin:12px 0}main{margin:28px auto;max-width:1120px;padding:0 20px;display:grid;grid-template-columns:185px 1fr;gap:24px}nav{position:sticky;top:20px;align-self:start}nav a{display:block;color:#14645e;padding:6px;text-decoration:none}a:hover{background:#d8eeea}section{margin-bottom:20px;background:white;border:1px solid #dbe4e9;padding:clamp(16px,3vw,36px);border-radius:15px;scroll-margin-top:18px}h2{font-size:23px;margin:0 0 12px}em{font:700 15px monospace;color:#008476;margin-right:12px}li{margin:.52em 0}ol{padding-left:1.35em}strong,b{color:#006c66}aside{border-left:4px solid #d49639;background:#fff7e6;padding:12px 15px}article img{display:block;width:100%;margin-top:18px;border:1px solid #dae2e5}code{word-break:break-word;color:#165472;background:#eef4f7;padding:2px 5px}p{margin:8px 0}figure{margin:0}figcaption{color:#617681;font-size:14px}@media(max-width:780px){main{display:block}nav{position:static;margin-bottom:20px}nav a{display:inline-block}}@media print{nav{display:none}main{display:block}section,figure{break-inside:avoid}body{font-size:11pt}}
+</style><header><img src="kite.png" alt=""><b>SpanKite　/　1.0.0</b><h1>从第一组无人机照片到巡检报告</h1>合成练习 · 自有模型 · 标注与训练 · 三维定位 · 交付</header>
+<main><nav><a href="#install">01　安装与启动</a><a href="#try">02　第一次练习</a><a href="#data">03　导入照片</a><a href="#infer">04　模型预标记</a><a href="#label">05　修改与配准</a><a href="#train">06　直接训练</a><a href="#test">07　检验新模型</a><a href="#mesh">08　三维补点</a><a href="#report">09　导出报告</a><a href="#help">10　排查与备份</a></nav><article>
+<section id="install"><h2><em>01</em>安装与启动</h2>
+<p><b>Windows 10 / 11 x64</b>　下载 Setup.exe，预留 5 GB，选择可写的短路径作为父目录，例如 D 盘。安装到新建的 <code>SpanKite-1.0.0</code> 文件夹。可选择创建快捷方式，也可双击目录中的 <code>SpanKite.exe</code>。便携 ZIP 全部解压后运行同名程序。两者均使用自带的 CPU 环境。</p>
+<p><b>macOS 14 及以上 · Apple Silicon</b>　安装 Python 3.11 通用版，解压 .app.zip，将 SpanKite.app 移入「应用程序」。首次打开需要联网安装依赖。未做 Apple 公证。遇到安全提示请先核验来源，无法启动时可在源码目录按 README 运行。</p>
+<p>本教程可从首页随时打开。若要练习，从下节开始。若已有自有模型或标注，直接跳到第 03 节。</p>
+<img src="home.png" alt="项目工作台及打开合成示例按钮"></section>
+<section id="try"><h2><em>02</em>从零练习，不需要现成的权重</h2><ol>
+<li>点<b>打开合成示例</b>。四组双图已配准，每组两侧各有一个合成污渍框，均为待复核。先保持原样。</li>
+<li>点<b>训练评估</b>，选<b>可见光识别</b>、留出 <b>B</b>、轮数 <b>1</b>、边长 <b>256</b>、人工复核选<b>直接训练（含待复核）</b>。只选「表面污渍」。应显示训练 2 组、留出 2 组、待复核标注 4 条。</li>
+<li>点<b>训练新版本</b>并确认。待版本列表出现新行，点<b>项目 → 练习新图</b>。软件会另建项目，带入刚训练的模型和未参与训练的第 5 组图。选中该权重后点<b>开始检测</b>。</li>
+<li>返回项目列表，双击原合成示例，按第 08、09 节补点和导出。练习新图项目与原示例分开保存。</li></ol>
+<aside>这里的桥梁、色块、红外配色和点位均为演示。训练一轮可能检出 0 条，不能据此评价现场检测效果。</aside></section>
+<section id="data"><h2><em>03</em>换成自己的照片</h2>
+<p>按调查对象选择新建桥梁、道路或外墙项目。桥梁按跨和构件分组，道路按路段分组，外墙按楼栋与立面分组。相邻照片拍到同一处时放在同一组。</p><ol>
+<li>进入<b>照片管理 → 导入照片</b>。按可见光或红外分别选择原片。DJI 同目录双图可用「混合目录」识别 _V 和 _T。</li>
+<li>填写分组，点<b>检查并导入</b>。每个独立区域重复一次。训练至少需要两个有可用样本的分组。逐组检查配对，单图可以单独训练。</li>
+<li>已有 LabelMe 文件时，选<b>导入标注目录</b>。JSON 与原图同名，图幅与方向要匹配。重名冲突、已有标注等情况会跳过。带框截图不能替代原图和标注。</li></ol>
+<p>例如，按东、西两个独立立面分批导入红外原片。在训练页选择红外识别，留出西立面。若东、西两批拍到同一区域，请重新分组。</p></section>
+<section id="infer"><h2><em>04</em>让已有模型标记新照片</h2>
+<p>在<b>智能检测 → 导入研究权重</b>中选择 <code>model.json</code>，同目录放置对应 <code>model.pt</code>。仅支持同项目类型的 InspectNet-1 模型。单独的 YOLO 权重、其他网络和来历不明的文件不要导入。</p>
+<p>选正确的识别模式与权重版本。先以「当前照片组」试跑，检查类别和位置，再选「全部照片组」。根据独立验证数据调整阈值。降低阈值通常会增加候选，也可能产生更多误报。选择「开始检测」，完成后点「进入复核」。</p>
+<img src="infer.png" alt="独立新图的权重选择和检测范围"></section>
+<section id="label"><h2><em>05</em>修正漏标、误报与双图偏差</h2>
+<p>双击照片进入<b>标注复核</b>。点「编辑标注」，选择类别后用 R 画矩形、P 画多边形、L 画折线。右键或回车结束，Esc 取消，Ctrl+Z 撤销。滚轮缩放，Alt 拖动。裂缝折线适合记录走向，分割训练需要面状标注。</p>
+<p>误报选「排除」，独立目标选「确认 / 独立」。同一处多条记录可多选后「确认合并」。拿不准的不要确认为真。需要已复核训练时，处理完每条记录再点「完成复核并下一组」。核实无目标的图才适合作负样本。</p>
+<p>融合识别前选「影像配准」，在同一平面的可见光和红外图上按相同顺序各点至少四个分散的同名点。点「计算配准」，对照未参加拟合的角点检查偏移，再点「确认配准」。遮挡或视差大时改用单图模式。</p><img src="review.png" alt="合成双图的配对标注"></section>
+<section id="train"><h2><em>06</em>用新标注训练下一版模型</h2>
+<p>在<b>训练评估 → 设置训练类别</b>里，只勾选训练组有有效标注的类别。选择与数据匹配的识别模式和独立留出分组，核对样本数量，再选择复核方式。</p>
+<p><strong>直接训练（含待复核）</strong>　允许已确认和待复核标注参与，排除待核查、已排除以及未复核空图，保留原复核状态。</p>
+<p><strong>仅已复核</strong>　使用完成整组复核的照片及其有效标注。适合建立可追溯的人工对照。</p>
+<p><strong>免复核训练</strong>　单独的伪标签实验入口，按候选置信度和类别筛选。只有模型产生且带分数的待复核记录适用，人工框没有模型分数。</p>
+<p>选好轮数和输入边长，点「训练新版本」。新网络用选中的数据重新训练，另存权重，不能当作从旧权重继续训练。要保留旧知识，应将合法可用的旧样本与新样本一并纳入，仍须隔离留出区域。</p><img src="train.png" alt="直接训练的四条待复核标注和留出组"></section>
+<section id="test"><h2><em>07</em>检验与复用新权重</h2>
+<p>在模型表中选中新行，点<b>查看指标 → 查看权重与完整记录</b>。成对保存项目目录下 <code>权重/时间/model.json</code> 与 <code>model.pt</code>。换到同类型项目，按照第 04 节导入模型，也可以在原项目的「权重版本」下拉框切换。</p>
+<p>用未参与训练或调参的新区域，人工对照漏检与误报。IoU 按像素计算，未覆盖类别不计入平均值。使用候选作参考时只能说明一致性。零检出不能证明现场没有问题。</p></section>
+<section id="mesh"><h2><em>08</em>把照片标注放到三维模型上</h2>
+<ol><li>在有标注的项目进入<b>三维定位</b>。练习时点击「合成桥梁」。实际项目点「打开模型」，选择有三角面的 GLB、PLY 或 OBJ。</li><li>在右侧选择影像记录，转动、缩放至对应构件，用<b>手动补点 / 修改位置</b>在模型表面单击。确认方点位置，可撤销、移除或返回原图。</li><li>点击<b>导出四视图</b>，在项目的「四视图」目录核对四张 PNG。再导出报告，让明细记录本地点位。</li></ol>
+<aside>需要自备重建网格。公开版提供人工定位，模型坐标取决于网格本身。更换模型将影响旧点位，请先备份。合成桥梁不能用于真实项目定位。</aside><img src="geometry.png" alt="合成桥梁人工点位与影像记录"></section>
+<section id="report"><h2><em>09</em>生成报告和统计表</h2><p>在<b>统计报告</b>双击行返回照片检查。点<b>导出 Word / PDF / CSV</b>。项目的「成果」目录会新增一个按时间命名的文件夹，内含报告、照片索引、病害明细、分组统计与项目快照。四视图需单独导出。</p>
+<p>先核对照片数、候选状态、病害编号、人工定位和重复覆盖。需要投影估算时对各图分别「标定」。框选范围不等于实际病害面积，重叠照片的面积不能直接累加。公开分享前请检查原图、绝对路径、坐标及其他敏感内容。</p><img src="report.png" alt="按组统计和报告导出"></section>
+<section id="help"><h2><em>10</em>找文件、排查与备份</h2>
+<p><b>项目保存在哪里？</b>　点首页「项目目录」。Windows 有 D 盘时默认为 <code>D:\SpanKite\用户名\1.0.0\projects</code>，其他情况为 <code>~/SpanKite/1.0.0/projects</code>。可在启动前设置环境变量 <code>SPANKITE_HOME</code> 指向可写数据根目录。</p>
+<p><b>训练按钮提示数量不足？</b>　检查模式、类别、复核选项、区域划分、融合配准及重复文件名。内存吃紧时先用 256 边长，关闭其他任务。出错时查看「查看任务目录」中的 <code>runs</code> 日志。</p>
+<p><b>换电脑、卸载或更新？</b>　先备份整个数据根目录、原图、标注、网格和外部权重。原图按路径引用。移动后在照片管理中重新配对，权重重新导入。退出程序后可移除应用目录和快捷方式，保留数据根目录。macOS 首次启动日志在 <code>~/Library/Application Support/SpanKite/1.0.0/launch.log</code>。</p></section></article></main></html>

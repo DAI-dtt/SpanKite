@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="/Library/Frameworks/Python.framework/Versions/3.11/bin:/opt/homebrew/opt/python@3.11/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+cd "$(dirname "$0")/../Resources/SpanKite"
+envdir="$HOME/Library/Application Support/SpanKite/1.0.0/venv"
+mkdir -p "$(dirname "$envdir")"
+log="$(dirname "$envdir")/launch.log"
+exec >>"$log" 2>&1
+alert() { /usr/bin/osascript -e "display alert \"SpanKite\" message \"$1\"" || true; }
+trap 'alert "启动失败。请在 ~/Library/Application Support/SpanKite/1.0.0/launch.log 查看日志。"' ERR
+if [ "$(uname -m)" != "arm64" ]; then
+  alert "此包仅适用于 Apple Silicon，请使用原生 arm64 环境。"
+  exit 1
+fi
+if ! command -v python3.11 >/dev/null; then
+  alert "请先安装来自 python.org 的 Python 3.11 通用版，然后重新打开 SpanKite。"
+  exit 1
+fi
+if [ ! -f "$envdir/.ready" ] || [ ! -x "$envdir/bin/python" ]; then
+  alert "首次启动将从 PyPI 下载 Python 依赖，需要联网。请勿重复打开，安装结束后会自动进入工作站。"
+  python3.11 -m venv "$envdir"
+  "$envdir/bin/python" -m pip install --index-url https://pypi.org/simple --only-binary=:all: -r requirements.txt
+  touch "$envdir/.ready"
+fi
+"$envdir/bin/python" -B -X utf8 app.py
