@@ -1,0 +1,56 @@
+name: macOS Apple Silicon
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: arm64
+      - name: Build and inspect the launcher
+        run: |
+          python build/mac.py "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/app"
+          ditto -x -k "$RUNNER_TEMP"/SpanKite-*.app.zip "$RUNNER_TEMP/app"
+          cd "$RUNNER_TEMP/app/SpanKite.app/Contents"
+          plutil -lint Info.plist
+          test -x MacOS/SpanKite
+          bash -n MacOS/SpanKite
+      - name: Exercise training, prediction, mesh and export with the bundled source
+        run: |
+          cd "$RUNNER_TEMP/app/SpanKite.app/Contents/Resources/SpanKite"
+          python -m pip install --only-binary=:all: -r requirements.txt
+          python -B smoke_test.py
+      - name: Make a disk image
+        run: |
+          ln -s /Applications "$RUNNER_TEMP/app/Applications"
+          hdiutil create -volname SpanKite -srcfolder "$RUNNER_TEMP/app" -format UDZO "$RUNNER_TEMP/SpanKite-1.0.0-macOS-arm64.dmg"
+          hdiutil verify "$RUNNER_TEMP/SpanKite-1.0.0-macOS-arm64.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macOS-arm64
+          path: ${{ runner.temp }}/SpanKite-1.0.0-macOS-arm64.dmg
+  publish:
+    needs: test
+    if: github.event_name == 'release' && github.event.release.tag_name == 'v1.0.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macOS-arm64
+      - name: Attach verified disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.dmg > macOS-dmg.sha256
+          gh release upload v1.0.0 --repo "$GITHUB_REPOSITORY" *.dmg macOS-dmg.sha256
